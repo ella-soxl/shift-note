@@ -71,3 +71,8 @@ summary { cursor: pointer; font-weight: 700; font-size: .84rem; }
   .workspace { grid-template-columns: 1fr; }
   .page-head { align-items: start; flex-direction: column; gap: .75rem; }
 }
+#instruction-changes { margin-top: 15px; padding: 13px; border: 1px solid #bddbc9; border-radius: 10px; background: #f0f8f3; }
+#instruction-changes h3 { margin: 0 0 .6rem; font-size: .92rem; }
+.instruction-change + .instruction-change { margin-top: .8rem; }
+.current-instruction { color: #216049; font-weight: 750; font-size: .87rem; }
+.instruction-change summary { color: #546177; }

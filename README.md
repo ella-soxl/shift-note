@@ -26,3 +26,7 @@ Run `node evaluate-handoff.js` to reproduce four fixed synthetic cases, includin
 The project was implemented with OpenAI Codex. The unconfigured app displays a prewritten example. End-to-end tests against Gemini require a configured Firebase project and supported Chrome installation.
 
 For a live, controlled comparison, open `/comparison.html` on the configured Firebase Hosting deployment and select **Run four comparisons**. The evaluation sends eight synthetic requests using one cloud model. Save the JSON and score each output against the reference actions for omissions and unsupported or incorrect owner/deadline values. Score flagged excerpts separately from generated actions. The browser captures model time, not human review time.
+
+### Demonstrate a last-minute instruction change
+
+The example changes the west-door lock check from Riley at 08:30 to Jun at 09:15. Expand **Replaced** to see the earlier source. The review list and copied handoff use the current instruction. This behavior requires an explicit English `Update:` or `Correction:` prefix, a matching task phrase, a clock deadline and one unambiguous preceding instruction. Other wording and ambiguous matches remain available for review.

@@ -3,12 +3,46 @@ export const sample = [
   "Morgan needs to call the supplier by 17:00 about the two missing cartons.",
   "The label printer is jammed. Spare labels are in the top drawer.",
   "Check the loading schedule before the next delivery.",
-  "The dock key is still with the morning supervisor."
+  "The dock key is still with the morning supervisor.",
+  "Riley must check the west-door lock by 08:30.",
+  "Update: Jun must check the west-door lock by 09:15 instead."
 ].join('\n');
 
 function reviewSegments(note) {
   const boundary = /\s*[;；]\s*|,?\s+(?:and then|and|then)\s+(?=[\p{L}][\p{L}\p{M}'’-]*(?:\s+[\p{L}][\p{L}\p{M}'’-]*)?\s+(?:must|will|should|needs? to|has to)\b)|(?<=고)\s+(?=[\p{L}]+(?:은|는|이|가)\s+(?:오전\s+|오후\s+)?\d{1,2}(?::\d{2}|시))/giu;
   return note.split('\n').flatMap(line => line.split(boundary)).map(part => part.trim()).filter(Boolean);
+}
+
+export function instructionChanges(note) {
+  const instruction = /^(?:(Update|Correction):\s*)?([\p{L}\p{M}'’-]+(?:\s+[\p{L}\p{M}'’-]+)?)\s+(?:must|should|will|needs? to|has to)\s+(.+?)\s+(?:by|at|before)\s+((?:[01]?\d|2[0-3]):[0-5]\d)(?:\s+instead)?[.!]?$/iu;
+  const openByTask = new Map();
+  const changes = new Map();
+
+  for (const source of reviewSegments(note)) {
+    const match = source.match(instruction);
+    if (!match) continue;
+    const [, explicitUpdate, owner, task, deadline] = match;
+    const key = task.toLowerCase().replace(/\s+/g, ' ');
+    const entry = { source, owner, deadline };
+    const open = openByTask.get(key) ?? [];
+    const [previous] = open;
+    if (!explicitUpdate || open.length !== 1 || previous.source === source) {
+      openByTask.set(key, [...open, entry]);
+      continue;
+    }
+
+    const history = changes.get(previous.source)?.previous ?? [];
+    changes.delete(previous.source);
+    changes.set(source, { current: entry, previous: [...history, previous] });
+    openByTask.set(key, [entry]);
+  }
+
+  return [...changes.values()];
+}
+
+function currentSegments(note) {
+  const oldQuotes = new Set(instructionChanges(note).flatMap(change => change.previous.map(entry => entry.source)));
+  return reviewSegments(note).filter(source => !oldQuotes.has(source));
 }
 
 export function makePrompt(note) {
@@ -17,7 +51,8 @@ export function makePrompt(note) {
     'Return only a JSON array with up to eight objects containing kind, source, action, owner and deadline.',
     'kind must be Next action, Open issue, or Completed.',
     'Use one exact source excerpt per item. Do not join separate excerpts.',
-    'Review excerpts, copied from the note: ' + JSON.stringify(reviewSegments(note)),
+    'Review excerpts, copied from the note: ' + JSON.stringify(currentSegments(note)),
+    'Use only active excerpts. Earlier instructions replaced by an explicit update are excluded.',
     'action is a short restatement. owner and deadline must be exact substrings of source or null.',
     'Include time-sensitive work before completed items. Never infer an owner or deadline.',
     'Keep separate actions separate. Put urgent items first.',
@@ -35,7 +70,7 @@ export function parseHandoff(raw, note) {
         typeof item.action !== 'string' || !item.action.trim() || item.action.length > 500)) {
     throw new Error('The model returned an invalid or unsupported handoff. Review the note and try again.');
   }
-  const segments = reviewSegments(note);
+  const segments = currentSegments(note);
   // A quote spanning distinct excerpts cannot establish which owner or deadline belongs to an action.
   return items.filter(item => segments.some(segment => segment.includes(item.source.trim()))).map(item => ({
     ...item,
@@ -49,7 +84,7 @@ function groundedField(value, source) {
 }
 
 export function uncoveredLines(note, items) {
-  const segments = new Set(reviewSegments(note));
+  const segments = new Set(currentSegments(note));
   const quoted = new Set(items.map(item => item.source.trim()));
   return [...segments].filter(segment => !quoted.has(segment));
 }
@@ -66,5 +101,6 @@ export const sampleItems = [
   { kind: 'Next action', source: sample.split('\n')[1], owner: 'Morgan', deadline: '17:00', action: 'Morgan: call the supplier about two missing cartons by 17:00.' },
   { kind: 'Open issue', source: 'The label printer is jammed. Spare labels are in the top drawer.', action: 'Label printer jammed. Spare labels are in the top drawer.' },
   { kind: 'Next action', source: sample.split('\n')[3], action: 'Check the loading schedule before the next delivery.' },
-  { kind: 'Completed', source: sample.split('\n')[0], action: 'Bay 2 delivery signed for at 14:20.' }
+  { kind: 'Completed', source: sample.split('\n')[0], action: 'Bay 2 delivery signed for at 14:20.' },
+  { kind: 'Next action', source: sample.split('\n').at(-1), owner: 'Jun', deadline: '09:15', action: 'Check the west-door lock' }
 ].map(item => ({ owner: null, deadline: null, ...item }));

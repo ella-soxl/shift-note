@@ -1,6 +1,6 @@
 import './style.css';
 import { configured, generateHandoff } from './inference.js';
-import { formatHandoff, sample, sampleItems, uncoveredLines } from './handoff.js';
+import { formatHandoff, instructionChanges, sample, sampleItems, uncoveredLines } from './handoff.js';
 
 const find = id => document.getElementById(id);
 const note = find('note');
@@ -18,6 +18,31 @@ let items = [];
 let reviewed = [];
 let reviewing = false;
 const skipped = new Set();
+
+function renderChanges() {
+  const changes = instructionChanges(note.value);
+  find('instruction-changes').hidden = !changes.length;
+  find('change-list').replaceChildren(...changes.map(({ current, previous }) => {
+    const group = document.createElement('div');
+    group.className = 'instruction-change';
+    const latest = document.createElement('p');
+    latest.className = 'current-instruction';
+    latest.textContent = 'Current · ' + current.owner + ' · ' + current.deadline;
+    const currentQuote = document.createElement('blockquote');
+    currentQuote.textContent = current.source;
+    const history = document.createElement('details');
+    const summary = document.createElement('summary');
+    const last = previous.at(-1);
+    summary.textContent = 'Replaced · ' + last.owner + ' · ' + last.deadline;
+    history.append(summary, ...previous.map(entry => {
+      const quote = document.createElement('blockquote');
+      quote.textContent = entry.source;
+      return quote;
+    }));
+    group.append(latest, currentQuote, history);
+    return group;
+  }));
+}
 
 function updateProgress() {
   const reviewedCount = reviewed.filter(Boolean).length;
@@ -67,6 +92,7 @@ function render(result, label, previousReviews = []) {
   items = result;
   reviewed = result.map((_, index) => previousReviews[index] ?? false);
   outputState.textContent = label;
+  renderChanges();
   list.replaceChildren(...items.map((item, index) => {
     const row = document.createElement('li');
     row.className = 'handoff-card';

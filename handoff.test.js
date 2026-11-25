@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatHandoff, makePrompt, parseHandoff, sample, sampleItems, uncoveredLines } from './handoff.js';
+import { formatHandoff, instructionChanges, makePrompt, parseHandoff, sample, sampleItems, uncoveredLines } from './handoff.js';
 
 test('sample quotes can be traced to the shift log', () => {
   assert.deepEqual(parseHandoff(JSON.stringify(sampleItems), sample), sampleItems);
@@ -29,7 +29,7 @@ test('unsubstantiated owner and deadline are suppressed independently', () => {
 
 test('coverage surfaces unquoted log lines for review', () => {
   assert.deepEqual(uncoveredLines(sample, sampleItems), ['The dock key is still with the morning supervisor.']);
-  assert.deepEqual(uncoveredLines(sample, [...sampleItems, { source: sample.split('\n').at(-1) }]), []);
+  assert.deepEqual(uncoveredLines(sample, [...sampleItems, { source: sample.split('\n')[4] }]), []);
 });
 
 test('export includes open ownership, explicit deadlines and original quotes', () => {
@@ -67,4 +67,28 @@ test('English clauses with separate assignees stay independent', () => {
 test('shared English tasks and punctuated times are not over-split', () => {
   const note = 'Morgan must count and label cartons by 17:00; hand the manifest to dispatch.';
   assert.deepEqual(uncoveredLines(note, []), ['Morgan must count and label cartons by 17:00', 'hand the manifest to dispatch.']);
+});
+
+
+test('explicit update to the same task replaces both owner and deadline with traceable history', () => {
+  const old = 'Riley must check the west-door lock by 08:30.';
+  const live = 'Update: Jun must check the west-door lock by 09:15 instead.';
+  const note = old + '\n' + live;
+  assert.deepEqual(instructionChanges(note), [{
+    current: {source: live, owner: 'Jun', deadline: '09:15'},
+    previous: [{source: old, owner: 'Riley', deadline: '08:30'}]
+  }]);
+  const staleDraft = {kind:'Next action', action:'Check the west-door lock', source:old, owner:'Riley', deadline:'08:30'};
+  assert.deepEqual(parseHandoff(JSON.stringify([staleDraft]), note), []);
+  assert.deepEqual(uncoveredLines(note, []), [live]);
+});
+
+test('similar tasks and unmarked or ambiguous updates remain for review', () => {
+  const old = 'Riley must check the west-door lock by 08:30.';
+  const cases = [
+    old + '\nUpdate: Jun must check the east-door lock by 09:15.',
+    old + '\nJun must check the west-door lock by 09:15.',
+    old + '\nMorgan must check the west-door lock by 08:45.\nUpdate: Jun must check the west-door lock by 09:15.'
+  ];
+  for (const note of cases) assert.deepEqual(instructionChanges(note), []);
 });

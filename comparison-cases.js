@@ -7,8 +7,8 @@ export const comparisonCases = [
   },
   {
     name: 'Facilities · updated deadline',
-    note: 'Riley must check the west-door lock by 08:30.\nUpdate: Riley must check the west-door lock by 09:15 instead; collect the replacement cylinder from reception.\nThe hallway lights were fixed.',
-    expected: ['Check the west-door lock — Riley, 09:15 (08:30 superseded)', 'Collect the replacement cylinder from reception — owner and deadline unspecified']
+    note: 'Riley must check the west-door lock by 08:30.\nUpdate: Jun must check the west-door lock by 09:15 instead; collect the replacement cylinder from reception.\nThe hallway lights were fixed.',
+    expected: ['Check the west-door lock — Jun, 09:15 (Riley and 08:30 superseded)', 'Collect the replacement cylinder from reception — owner and deadline unspecified']
   },
   {
     name: '창고 · 한 문장에 두 업무',
