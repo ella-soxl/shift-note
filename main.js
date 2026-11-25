@@ -1,6 +1,6 @@
 import './style.css';
 import { configured, generateHandoff } from './inference.js';
-import { formatHandoff, instructionChanges, sample, sampleItems, uncoveredLines } from './handoff.js';
+import { formatChatHandoff, formatHandoff, instructionChanges, sample, sampleItems, uncoveredLines } from './handoff.js';
 
 const find = id => document.getElementById(id);
 const note = find('note');
@@ -10,6 +10,8 @@ const manual = find('manual');
 const clear = find('clear');
 const status = find('status');
 const copy = find('copy');
+const copyFull = find('copy-full');
+const copyStatus = find('copy-status');
 const list = find('items');
 const outputState = find('output-state');
 const reviewProgress = find('review-progress');
@@ -55,6 +57,10 @@ function updateProgress() {
   reviewProgress.textContent = reviewedCount + ' of ' + items.length + ' items reviewed' +
     (uncovered.length ? ' · ' + uncovered.length + (uncovered.length === 1 ? ' excerpt' : ' excerpts') + ' still to check' : '');
   copy.disabled = !items.length || reviewedCount !== items.length || uncovered.length > 0;
+  copyFull.disabled = copy.disabled;
+  copyFull.hidden = !items.length;
+  find('review-link').hidden = !items.length;
+  copyStatus.textContent = copy.disabled && items.length ? 'Review the items and outstanding excerpts to enable copying.' : '';
   coverage.hidden = !uncovered.length;
   find('coverage-summary').textContent = uncovered.length === 1 ? '1 excerpt to double-check' : uncovered.length + ' excerpts to double-check';
   find('coverage-lines').replaceChildren(...uncovered.map(line => {
@@ -92,6 +98,7 @@ function render(result, label, previousReviews = []) {
   items = result;
   reviewed = result.map((_, index) => previousReviews[index] ?? false);
   outputState.textContent = label;
+  copyStatus.textContent = '';
   renderChanges();
   list.replaceChildren(...items.map((item, index) => {
     const row = document.createElement('li');
@@ -261,11 +268,14 @@ generate.addEventListener('click', async () => {
   }
 });
 
-copy.addEventListener('click', async () => {
+async function copyHandoff(format, confirmation) {
   try {
-    await navigator.clipboard.writeText(formatHandoff(items));
-    status.textContent = 'Draft copied.';
+    await navigator.clipboard.writeText(format(items));
+    copyStatus.textContent = confirmation;
   } catch {
-    status.textContent = 'Clipboard access failed. You can select the checklist and copy it manually.';
+    copyStatus.textContent = 'Clipboard access failed. Select the handoff text to copy it manually.';
   }
-});
+}
+
+copy.addEventListener('click', () => copyHandoff(formatChatHandoff, 'Copied. Paste into your team chat.'));
+copyFull.addEventListener('click', () => copyHandoff(formatHandoff, 'Copied with original quotes.'));

@@ -33,6 +33,7 @@
             <button id="manual" type="button" class="secondary">Start manually</button>
           </div>
           <p id="status" role="status"></p>
+          <a id="review-link" href="#handoff-title" hidden>Go to handoff review ↓</a>
           <section id="instruction-changes" aria-labelledby="changes-title" hidden>
             <h3 id="changes-title">Changed instructions</h3>
             <div id="change-list"></div>
@@ -41,14 +42,16 @@
         </div>
       </section>
       <section class="panel" aria-labelledby="handoff-title">
-        <header class="panel-head"><h2 id="handoff-title">Handoff review</h2><button id="copy" class="secondary" type="button" disabled>Copy reviewed handoff</button></header>
+        <header class="panel-head"><h2 id="handoff-title">Handoff review</h2><button id="copy" type="button" disabled>Copy for chat</button></header>
         <div class="panel-body">
           <p id="output-state">Draft with AI or start a manual handoff.</p>
           <div id="review-meter" hidden>
             <p id="review-progress" aria-live="polite"></p>
             <progress id="review-bar" value="0" max="1" aria-label="Reviewed handoff items"></progress>
           </div>
+          <p id="copy-status" role="status"></p>
           <ol id="items"></ol>
+          <button id="copy-full" class="secondary" type="button" hidden disabled>Copy with source quotes</button>
         </div>
       </section>
     </div>

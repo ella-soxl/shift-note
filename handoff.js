@@ -97,6 +97,18 @@ export function formatHandoff(items) {
   }).join('\n');
 }
 
+export function formatChatHandoff(items) {
+  const groups = ['Next action', 'Open issue', 'Completed'].map(kind => {
+    const lines = items.filter(item => item.kind === kind).map(({ action, owner, deadline }) => {
+      const logistics = kind === 'Completed' ? '' : ' · ' + (owner ?? 'Owner unconfirmed') +
+        ' · ' + (deadline ? 'Due ' + deadline : 'Deadline unconfirmed');
+      return '• ' + action + logistics;
+    });
+    return lines.length ? [kind, ...lines].join('\n') : '';
+  });
+  return groups.filter(Boolean).join('\n\n');
+}
+
 export const sampleItems = [
   { kind: 'Next action', source: sample.split('\n')[1], owner: 'Morgan', deadline: '17:00', action: 'Morgan: call the supplier about two missing cartons by 17:00.' },
   { kind: 'Open issue', source: 'The label printer is jammed. Spare labels are in the top drawer.', action: 'Label printer jammed. Spare labels are in the top drawer.' },

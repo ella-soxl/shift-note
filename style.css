@@ -76,3 +76,8 @@ summary { cursor: pointer; font-weight: 700; font-size: .84rem; }
 .instruction-change + .instruction-change { margin-top: .8rem; }
 .current-instruction { color: #216049; font-weight: 750; font-size: .87rem; }
 .instruction-change summary { color: #546177; }
+#review-link { display: none; color: var(--accent); font-weight: 700; font-size: .87rem; margin-top: .8rem; }
+#copy-status { color: var(--muted); font-size: .82rem; margin-top: .75rem; }
+#copy-status:empty { display: none; }
+#copy-full { margin-top: .8rem; }
+@media (max-width: 760px) { #review-link { display: inline-block; } }

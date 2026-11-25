@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatHandoff, instructionChanges, makePrompt, parseHandoff, sample, sampleItems, uncoveredLines } from './handoff.js';
+import { formatChatHandoff, formatHandoff, instructionChanges, makePrompt, parseHandoff, sample, sampleItems, uncoveredLines } from './handoff.js';
 
 test('sample quotes can be traced to the shift log', () => {
   assert.deepEqual(parseHandoff(JSON.stringify(sampleItems), sample), sampleItems);
@@ -91,4 +91,14 @@ test('similar tasks and unmarked or ambiguous updates remain for review', () => 
     old + '\nMorgan must check the west-door lock by 08:45.\nUpdate: Jun must check the west-door lock by 09:15.'
   ];
   for (const note of cases) assert.deepEqual(instructionChanges(note), []);
+});
+
+
+test('chat copy preserves active logistics while detailed copy retains source quotes', () => {
+  const item = {kind:'Next action',action:'Check the lock',source:'Jun must check the lock by 09:15.',owner:'Jun',deadline:'09:15'};
+  const chat = formatChatHandoff([item, {...item, kind:'Open issue', owner:null, deadline:null}]);
+  assert.match(chat, /Check the lock · Jun · Due 09:15/);
+  assert.match(chat, /Owner unconfirmed · Deadline unconfirmed/);
+  assert.doesNotMatch(chat, /Jun must/);
+  assert.match(formatHandoff([item]), /Source: Jun must/);
 });
