@@ -7,6 +7,7 @@ const note = find('note');
 const cloud = find('cloud');
 const generate = find('generate');
 const manual = find('manual');
+const clear = find('clear');
 const status = find('status');
 const copy = find('copy');
 const list = find('items');
@@ -20,10 +21,14 @@ const skipped = new Set();
 
 function updateProgress() {
   const reviewedCount = reviewed.filter(Boolean).length;
-  reviewProgress.hidden = !items.length;
+  find('review-meter').hidden = !items.length;
+  find('review-bar').max = items.length || 1;
+  find('review-bar').value = reviewedCount;
+  find('char-count').textContent = note.value.length.toLocaleString('en-US') + ' / 4,000';
+  find('privacy').textContent = cloud.checked ? 'Cloud fallback allowed' : 'Device only by default';
   const uncovered = reviewing ? uncoveredLines(note.value, items).filter(line => !skipped.has(line)) : [];
   reviewProgress.textContent = reviewedCount + ' of ' + items.length + ' items reviewed' +
-    (uncovered.length ? ' · ' + uncovered.length + ' log lines still to check' : '');
+    (uncovered.length ? ' · ' + uncovered.length + (uncovered.length === 1 ? ' log line' : ' log lines') + ' still to check' : '');
   copy.disabled = !items.length || reviewedCount !== items.length || uncovered.length > 0;
   coverage.hidden = !uncovered.length;
   find('coverage-summary').textContent = uncovered.length === 1 ? '1 log line to double-check' : uncovered.length + ' log lines to double-check';
@@ -65,6 +70,7 @@ function render(result, label, previousReviews = []) {
   list.replaceChildren(...items.map((item, index) => {
     const row = document.createElement('li');
     row.className = 'handoff-card';
+    row.dataset.kind = item.kind;
     const kind = document.createElement('strong');
     kind.className = 'kind';
     kind.textContent = item.kind;
@@ -154,13 +160,23 @@ if (!configured) {
   status.textContent = 'Example mode. Connect Firebase to generate from your own notes.';
 }
 
-find('sample').addEventListener('click', () => {
+function loadExample() {
   reviewing = true;
   skipped.clear();
   note.value = sample;
   cloud.checked = false;
-  render(sampleItems, 'Example checklist · prewritten');
+  render(sampleItems, 'Example draft · prewritten');
+  coverage.open = true;
+}
+find('sample').addEventListener('click', loadExample);
+clear.addEventListener('click', () => {
+  note.value = '';
+  note.dispatchEvent(new Event('input'));
+  if (configured) status.textContent = '';
+  note.focus();
 });
+cloud.addEventListener('change', updateProgress);
+loadExample();
 
 note.addEventListener('input', () => {
   reviewing = false;
@@ -193,7 +209,7 @@ generate.addEventListener('click', async () => {
 
   const allowCloud = cloud.checked;
   cloud.checked = false;
-  const controls = [note, cloud, generate, manual, find('sample')];
+  const controls = [note, cloud, generate, manual, clear, find('sample')];
   reviewing = false;
   skipped.clear();
   controls.forEach(control => { control.disabled = true; });
@@ -201,7 +217,7 @@ generate.addEventListener('click', async () => {
   status.textContent = 'Starting inference. The first device-model download can take several minutes.';
   try {
     const { items, source } = await generateHandoff(input, allowCloud);
-    const route = { ON_DEVICE: 'On-device AI', IN_CLOUD: 'Google cloud AI' }[source] ?? 'AI';
+    const route = { on_device: 'On-device AI', in_cloud: 'Google cloud AI' }[source] ?? 'AI';
     reviewing = true;
     render(items, route + ' · review against the source before sharing');
     status.textContent = 'Handoff ready.';

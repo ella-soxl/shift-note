@@ -1,27 +1,54 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Shift Note</title></head>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f6fa">
+  <title>Shift Note</title>
+</head>
 <body>
-<main>
-  <header><span class="brand">SHIFT NOTE</span><h1>A clear handoff for the next shift.</h1><p>Verify who does what next, and catch work that never made it into the handoff.</p></header>
-  <div class="workspace">
-    <section aria-labelledby="notes-title">
-      <div class="section-head"><h2 id="notes-title">Shift log</h2><button id="sample" type="button" class="secondary">Load example</button></div>
-      <label class="sr-only" for="note">Shift log</label>
-      <textarea id="note" maxlength="4000" rows="9" placeholder="What happened? What needs a follow-up?"></textarea>
-      <label class="consent"><input type="checkbox" id="cloud"> Allow Google cloud processing if on-device AI is unavailable</label>
-      <div class="actions"><button id="generate" type="button">Draft with AI</button><button id="manual" type="button" class="secondary">Start manually</button></div>
-      <p id="status" role="status"></p>
-      <details id="coverage" hidden><summary id="coverage-summary"></summary><ul id="coverage-lines"></ul></details>
-    </section>
-    <section aria-labelledby="handoff-title">
-      <div class="section-head"><h2 id="handoff-title">Handoff</h2><button id="copy" class="secondary" type="button" disabled>Copy reviewed handoff</button></div>
-      <p id="output-state">Your checklist will appear here.</p>
-      <p id="review-progress" aria-live="polite" hidden></p>
-      <ol id="items"></ol>
-    </section>
-  </div>
-</main>
-<script type="module" src="/main.js"></script>
-</body></html>
+  <nav class="topbar" aria-label="Workspace">
+    <div class="topbar-inner">
+      <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">≡</span>Shift Note</a>
+      <span class="privacy" id="privacy">Device only by default</span>
+    </div>
+  </nav>
+  <main>
+    <header class="page-head">
+      <div><h1>Shift handoff</h1><p>Draft, verify, and pass on what the next shift needs.</p></div>
+      <div class="actions">
+        <button id="sample" class="secondary" type="button">Load example</button>
+        <button id="clear" class="secondary" type="button">New shift</button>
+      </div>
+    </header>
+    <div class="workspace">
+      <section class="panel" aria-labelledby="notes-title">
+        <header class="panel-head"><h2 id="notes-title">Shift log</h2><span id="char-count" class="muted">0 / 4,000</span></header>
+        <div class="panel-body">
+          <label class="sr-only" for="note">Shift log</label>
+          <textarea id="note" maxlength="4000" rows="8" placeholder="Paste a shift log or write down events and follow-ups."></textarea>
+          <label class="consent"><input type="checkbox" id="cloud"><span><strong>Allow cloud fallback</strong><small>Send this log to Google only if the device model is unavailable.</small></span></label>
+          <div class="actions">
+            <button id="generate" type="button">Draft with AI</button>
+            <button id="manual" type="button" class="secondary">Start manually</button>
+          </div>
+          <p id="status" role="status"></p>
+          <details id="coverage" hidden><summary id="coverage-summary"></summary><ul id="coverage-lines"></ul></details>
+        </div>
+      </section>
+      <section class="panel" aria-labelledby="handoff-title">
+        <header class="panel-head"><h2 id="handoff-title">Handoff review</h2><button id="copy" class="secondary" type="button" disabled>Copy reviewed handoff</button></header>
+        <div class="panel-body">
+          <p id="output-state">Draft with AI or start a manual handoff.</p>
+          <div id="review-meter" hidden>
+            <p id="review-progress" aria-live="polite"></p>
+            <progress id="review-bar" value="0" max="1" aria-label="Reviewed handoff items"></progress>
+          </div>
+          <ol id="items"></ol>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="/main.js"></script>
+</body>
+</html>
