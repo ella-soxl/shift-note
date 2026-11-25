@@ -24,3 +24,5 @@ Run `node evaluate-handoff.js` to reproduce four fixed synthetic cases, includin
 ## Development disclosure
 
 The project was implemented with OpenAI Codex. The unconfigured app displays a prewritten example. End-to-end tests against Gemini require a configured Firebase project and supported Chrome installation.
+
+For a live, controlled comparison, open `/comparison.html` on the configured Firebase Hosting deployment and select **Run four comparisons**. The evaluation sends eight synthetic requests using one cloud model. Save the JSON and score each output against the reference actions for omissions and unsupported or incorrect owner/deadline values. Score flagged excerpts separately from generated actions. The browser captures model time, not human review time.
