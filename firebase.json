@@ -1,0 +1,7 @@
+{
+  "hosting": {
+    "site": "shift-note-c772d",
+    "public": "dist",
+    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"]
+  }
+}

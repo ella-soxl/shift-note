@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shift Note</title></head>
+<body>
+<main>
+  <header><span class="brand">SHIFT NOTE</span><h1>A clear handoff for the next shift.</h1><p>Verify who does what next, and catch work that never made it into the handoff.</p></header>
+  <div class="workspace">
+    <section aria-labelledby="notes-title">
+      <div class="section-head"><h2 id="notes-title">Shift log</h2><button id="sample" type="button" class="secondary">Load example</button></div>
+      <label class="sr-only" for="note">Shift log</label>
+      <textarea id="note" maxlength="4000" rows="9" placeholder="What happened? What needs a follow-up?"></textarea>
+      <label class="consent"><input type="checkbox" id="cloud"> Allow Google cloud processing if on-device AI is unavailable</label>
+      <div class="actions"><button id="generate" type="button">Draft with AI</button><button id="manual" type="button" class="secondary">Start manually</button></div>
+      <p id="status" role="status"></p>
+      <details id="coverage" hidden><summary id="coverage-summary"></summary><ul id="coverage-lines"></ul></details>
+    </section>
+    <section aria-labelledby="handoff-title">
+      <div class="section-head"><h2 id="handoff-title">Handoff</h2><button id="copy" class="secondary" type="button" disabled>Copy reviewed handoff</button></div>
+      <p id="output-state">Your checklist will appear here.</p>
+      <p id="review-progress" aria-live="polite" hidden></p>
+      <ol id="items"></ol>
+    </section>
+  </div>
+</main>
+<script type="module" src="/main.js"></script>
+</body></html>
