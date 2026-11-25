@@ -28,10 +28,10 @@ function updateProgress() {
   find('privacy').textContent = cloud.checked ? 'Cloud fallback allowed' : 'Device only by default';
   const uncovered = reviewing ? uncoveredLines(note.value, items).filter(line => !skipped.has(line)) : [];
   reviewProgress.textContent = reviewedCount + ' of ' + items.length + ' items reviewed' +
-    (uncovered.length ? ' · ' + uncovered.length + (uncovered.length === 1 ? ' log line' : ' log lines') + ' still to check' : '');
+    (uncovered.length ? ' · ' + uncovered.length + (uncovered.length === 1 ? ' excerpt' : ' excerpts') + ' still to check' : '');
   copy.disabled = !items.length || reviewedCount !== items.length || uncovered.length > 0;
   coverage.hidden = !uncovered.length;
-  find('coverage-summary').textContent = uncovered.length === 1 ? '1 log line to double-check' : uncovered.length + ' log lines to double-check';
+  find('coverage-summary').textContent = uncovered.length === 1 ? '1 excerpt to double-check' : uncovered.length + ' excerpts to double-check';
   find('coverage-lines').replaceChildren(...uncovered.map(line => {
     const entry = document.createElement('li');
     const quote = document.createElement('p');
@@ -220,7 +220,10 @@ generate.addEventListener('click', async () => {
     const route = { on_device: 'On-device AI', in_cloud: 'Google cloud AI' }[source] ?? 'AI';
     reviewing = true;
     render(items, route + ' · review against the source before sharing');
-    status.textContent = 'Handoff ready.';
+    coverage.open = !coverage.hidden;
+    status.textContent = items.length
+      ? 'Handoff ready for review.'
+      : 'The AI draft had no usable quotes. Add the relevant excerpts below.';
   } catch (error) {
     console.error(error);
     render([], 'The handoff could not be generated.');

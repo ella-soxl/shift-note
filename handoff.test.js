@@ -38,3 +38,33 @@ test('export includes open ownership, explicit deadlines and original quotes', (
   assert.match(text, /Owner: Unconfirmed \| Deadline: Unconfirmed/);
   assert.ok(text.includes(sampleItems[0].source));
 });
+
+test('a broad Korean quote cannot hide an omitted second task or misbind its logistics', () => {
+  const note = '민지는 17:00까지 공급업체에 전화하고 준은 18:00까지 도크 열쇠를 반납한다.';
+  const first = '민지는 17:00까지 공급업체에 전화하고';
+  const second = '준은 18:00까지 도크 열쇠를 반납한다.';
+  const bad = { kind: 'Next action', action: '공급업체에 전화한다.', owner: '준', deadline: '18:00', source: note };
+  const broad = parseHandoff(JSON.stringify([bad]), note);
+  assert.deepEqual(broad, []);
+  assert.deepEqual(uncoveredLines(note, broad), [first, second]);
+
+  const narrow = parseHandoff(JSON.stringify([{ ...bad, source: first }]), note);
+  assert.equal(narrow[0].owner, null);
+  assert.equal(narrow[0].deadline, null);
+  assert.deepEqual(uncoveredLines(note, narrow), [second]);
+});
+
+test('English clauses with separate assignees stay independent', () => {
+  const first = 'Morgan must call the supplier by 17:00';
+  const second = 'Jun must return the dock key by 18:00.';
+  const note = first + ', and ' + second;
+  const item = { kind: 'Next action', action: 'Call the supplier', source: first, owner: 'Morgan', deadline: '17:00' };
+  assert.deepEqual(parseHandoff(JSON.stringify([item]), note), [item]);
+  assert.deepEqual(uncoveredLines(note, [item]), [second]);
+  assert.deepEqual(uncoveredLines(note, [{ source: note }]), [first, second]);
+});
+
+test('shared English tasks and punctuated times are not over-split', () => {
+  const note = 'Morgan must count and label cartons by 17:00; hand the manifest to dispatch.';
+  assert.deepEqual(uncoveredLines(note, []), ['Morgan must count and label cartons by 17:00', 'hand the manifest to dispatch.']);
+});
