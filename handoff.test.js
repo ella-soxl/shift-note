@@ -114,3 +114,15 @@ test('Korean example keeps the current instruction and localizes chat copy', asy
   assert.match(copy, /준 · 마감 09:15/);
   assert.doesNotMatch(copy, /라일리|08:30/);
 });
+
+test('copies the recorded issue and spare-label location without an invented instruction', () => {
+  const modelItem = {
+    kind: 'Open issue',
+    source: 'The label printer is jammed.',
+    action: 'Check the label printer and replace spare labels.'
+  };
+  const items = parseHandoff(JSON.stringify([modelItem]), sample);
+  const chat = formatChatHandoff(items);
+  assert.match(chat, /The label printer is jammed\. Spare labels are in the top drawer\./);
+  assert.doesNotMatch(chat, /replace spare labels/i);
+});

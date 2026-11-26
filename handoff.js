@@ -57,6 +57,8 @@ export function makePrompt(note) {
     'Review excerpts, copied from the note: ' + JSON.stringify(currentSegments(note)),
     'Use only active excerpts. Earlier instructions replaced by an explicit update are excluded.',
     'action is a short restatement that preserves locations, quantities, assets, and any stated conditions needed to do the task.',
+    'Report an unresolved condition as an Open issue. A jammed printer and the location of spare labels do not authorize replacing the labels.',
+    'Never turn a status, location, or observation into a new instruction. Only classify an explicit instruction as Next action.',
     'For example, keep the pickup point in a pickup instruction. Do not infer order or dependencies.',
     'owner and deadline must be exact substrings of source or null.',
     'Include time-sensitive work before completed items. Never infer an owner or deadline.',
@@ -77,11 +79,17 @@ export function parseHandoff(raw, note) {
   }
   const segments = currentSegments(note);
   // A quote spanning distinct excerpts cannot establish which owner or deadline belongs to an action.
-  return items.filter(item => segments.some(segment => segment.includes(item.source.trim()))).map(item => ({
-    ...item,
-    owner: groundedField(item.owner, item.source),
-    deadline: groundedField(item.deadline, item.source)
-  }));
+  return items.flatMap(item => {
+    const segment = segments.find(entry => entry.includes(item.source.trim()));
+    if (!segment) return [];
+    // Carry open issues forward as recorded, including context the model may have left out.
+    return [{
+      ...item,
+      action: item.kind === 'Open issue' ? segment : item.action,
+      owner: groundedField(item.owner, item.source),
+      deadline: groundedField(item.deadline, item.source)
+    }];
+  });
 }
 
 function groundedField(value, source) {
@@ -116,7 +124,7 @@ export function formatChatHandoff(items, t = text => text) {
 
 export const sampleItems = [
   { kind: 'Next action', source: sample.split('\n')[1], owner: 'Morgan', deadline: '17:00', action: 'Morgan: call the supplier about two missing cartons by 17:00.' },
-  { kind: 'Open issue', source: 'The label printer is jammed. Spare labels are in the top drawer.', action: 'Label printer jammed. Spare labels are in the top drawer.' },
+  { kind: 'Open issue', source: 'The label printer is jammed. Spare labels are in the top drawer.', action: 'The label printer is jammed. Spare labels are in the top drawer.' },
   { kind: 'Next action', source: sample.split('\n')[3], action: 'Check the loading schedule before the next delivery.' },
   { kind: 'Completed', source: sample.split('\n')[0], action: 'Bay 2 delivery signed for at 14:20.' },
   { kind: 'Next action', source: sample.split('\n').at(-1), owner: 'Jun', deadline: '09:15', action: 'Check the west-door lock' }
