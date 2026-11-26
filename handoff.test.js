@@ -102,3 +102,15 @@ test('chat copy preserves active logistics while detailed copy retains source qu
   assert.doesNotMatch(chat, /Jun must/);
   assert.match(formatHandoff([item]), /Source: Jun must/);
 });
+
+test('Korean example keeps the current instruction and localizes chat copy', async () => {
+  const { koreanSample, koreanSampleItems, instructionChanges } = await import('./handoff.js');
+  const { translate, languageFor } = await import('./language.js');
+  assert.equal(languageFor(null), 'en');
+  assert.equal(languageFor('ko'), 'ko');
+  assert.equal(instructionChanges(koreanSample)[0].current.owner, '준');
+  assert.deepEqual(uncoveredLines(koreanSample, koreanSampleItems), ['도크 열쇠는 아직 오전 조장이 가지고 있다.']);
+  const copy = formatChatHandoff(koreanSampleItems, text => translate('ko', text));
+  assert.match(copy, /준 · 마감 09:15/);
+  assert.doesNotMatch(copy, /라일리|08:30/);
+});

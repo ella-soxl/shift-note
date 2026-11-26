@@ -7,51 +7,59 @@
   <title>Shift Note</title>
 </head>
 <body>
-  <nav class="topbar" aria-label="Workspace">
+  <nav class="topbar" data-localize-label aria-label="Workspace">
     <div class="topbar-inner">
       <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">≡</span>Shift Note</a>
-      <span class="privacy" id="privacy">Device only by default</span>
+      <div class="topbar-controls">
+        <span class="privacy" id="privacy">Device only by default</span>
+        <select id="language" data-localize-label aria-label="Language">
+          <option value="en" lang="en">English</option>
+          <option value="ko" lang="ko">한국어</option>
+        </select>
+      </div>
     </div>
   </nav>
   <main>
     <header class="page-head">
-      <div><h1>Shift handoff</h1><p>Draft, verify, and pass on what the next shift needs.</p></div>
+      <div><h1 data-localize>Shift handoff</h1><p data-localize>Paste a shift note. Check the draft. Send it to your team.</p></div>
       <div class="actions">
-        <button id="sample" class="secondary" type="button">Load example</button>
-        <button id="clear" class="secondary" type="button">New shift</button>
+        <button id="sample" class="secondary" type="button" data-localize>Load example</button>
+        <button id="clear" class="secondary" type="button" data-localize>New shift</button>
       </div>
     </header>
     <div class="workspace">
       <section class="panel" aria-labelledby="notes-title">
-        <header class="panel-head"><h2 id="notes-title">Shift log</h2><span id="char-count" class="muted">0 / 4,000</span></header>
+        <header class="panel-head"><h2 id="notes-title" data-localize>Shift log</h2><span id="char-count" class="muted">0 / 4,000</span></header>
         <div class="panel-body">
-          <label class="sr-only" for="note">Shift log</label>
+          <label class="sr-only" for="note" data-localize>Shift log</label>
           <textarea id="note" maxlength="4000" rows="8" placeholder="Paste a shift log or write down events and follow-ups."></textarea>
-          <label class="consent"><input type="checkbox" id="cloud"><span><strong>Allow cloud fallback</strong><small>Send this log to Google only if the device model is unavailable.</small></span></label>
+          <label class="consent"><input type="checkbox" id="cloud"><span><strong data-localize>Allow cloud fallback</strong><small data-localize>Send this log to Google only if the device model is unavailable.</small></span></label>
+          <p id="device-support" hidden></p>
           <div class="actions">
-            <button id="generate" type="button">Draft with AI</button>
-            <button id="manual" type="button" class="secondary">Start manually</button>
+            <button id="generate" type="button" data-localize>Draft with AI</button>
+            <button id="manual" type="button" class="secondary" data-localize>Start manually</button>
           </div>
           <p id="status" role="status"></p>
-          <a id="review-link" href="#handoff-title" hidden>Go to handoff review ↓</a>
+          <a id="review-link" href="#handoff-title" hidden data-localize>Go to handoff review ↓</a>
           <section id="instruction-changes" aria-labelledby="changes-title" hidden>
-            <h3 id="changes-title">Changed instructions</h3>
+            <h3 id="changes-title" data-localize>Changed instructions</h3>
             <div id="change-list"></div>
           </section>
           <details id="coverage" hidden><summary id="coverage-summary"></summary><ul id="coverage-lines"></ul></details>
         </div>
       </section>
       <section class="panel" aria-labelledby="handoff-title">
-        <header class="panel-head"><h2 id="handoff-title">Handoff review</h2><button id="copy" type="button" disabled>Copy for chat</button></header>
+        <header class="panel-head"><h2 id="handoff-title" tabindex="-1" data-localize>Handoff review</h2><button id="copy" type="button" disabled data-localize>Confirm and copy for chat</button></header>
         <div class="panel-body">
           <p id="output-state">Draft with AI or start a manual handoff.</p>
           <div id="review-meter" hidden>
             <p id="review-progress" aria-live="polite"></p>
-            <progress id="review-bar" value="0" max="1" aria-label="Reviewed handoff items"></progress>
+            <progress id="review-bar" value="0" max="1" data-localize-label aria-label="Confirmed changed instructions"></progress>
           </div>
           <p id="copy-status" role="status"></p>
+          <a id="resolve-link" href="#coverage-summary" hidden data-localize>Go to missing excerpts</a>
           <ol id="items"></ol>
-          <button id="copy-full" class="secondary" type="button" hidden disabled>Copy with source quotes</button>
+          <button id="copy-full" class="secondary" type="button" hidden disabled data-localize>Copy with source quotes</button>
         </div>
       </section>
     </div>

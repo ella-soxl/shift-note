@@ -1,6 +1,6 @@
 # Shift Note
 
-Shift Note turns a rough shift log into a handoff for the next person on duty. Each item carries an exact quote from the original log. Owners and deadlines must occur in the associated quote or appear as unconfirmed. The review panel brings unquoted log lines back into view and lets workers add an overlooked line. Edit an item against its original quote and review it again. Before copying, review every handoff item and either add or dismiss each unquoted line. The manual workflow handles the same review without making an AI request.
+Shift Note turns a rough shift log into a handoff for the next person on duty. Each item carries an exact quote from the original log. Owners and deadlines must occur in the associated quote or appear as unconfirmed. The review panel brings unquoted log lines back into view and lets workers add an overlooked line. Edit an item against its original quote and review it again. Before copying, resolve unquoted excerpts and confirm explicitly changed instructions. Scan the remaining draft and confirm it with the copy action. The manual workflow handles the same review without making an AI request.
 
 ## Run locally
 
@@ -30,3 +30,7 @@ For a live, controlled comparison, open `/comparison.html` on the configured Fir
 ### Demonstrate a last-minute instruction change
 
 The example changes the west-door lock check from Riley at 08:30 to Jun at 09:15. Expand **Replaced** to see the earlier source. The review list and copied handoff use the current instruction. This behavior requires an explicit English `Update:` or `Correction:` prefix, a matching task phrase, a clock deadline and one unambiguous preceding instruction. Other wording and ambiguous matches remain available for review.
+
+The main app defaults to English. Select Korean in the header without leaving the current draft. Add `?lang=ko` or `?lang=en` to choose explicitly. The Korean UI includes a Korean example and Korean labels in both copy formats. A Korean update can be paired when it begins with `변경:` or `정정:`, uses the same task wording and gives a clock deadline in the form `09:15까지`.
+
+The workspace opens ready for a new shift note. Choose **Load example** or open `?demo=1` for the prewritten walkthrough. The example and language options can be combined as `?demo=1&lang=ko`.

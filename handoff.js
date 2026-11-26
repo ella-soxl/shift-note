@@ -15,13 +15,16 @@ function reviewSegments(note) {
 
 export function instructionChanges(note) {
   const instruction = /^(?:(Update|Correction):\s*)?([\p{L}\p{M}'’-]+(?:\s+[\p{L}\p{M}'’-]+)?)\s+(?:must|should|will|needs? to|has to)\s+(.+?)\s+(?:by|at|before)\s+((?:[01]?\d|2[0-3]):[0-5]\d)(?:\s+instead)?[.!]?$/iu;
+  const koreanInstruction = /^(?:(변경|정정):\s*)?([\p{L}\p{M}]+?)(?:은|는|이|가)\s+((?:[01]?\d|2[0-3]):[0-5]\d)까지\s+(.+?)[.!]?$/u;
   const openByTask = new Map();
   const changes = new Map();
 
   for (const source of reviewSegments(note)) {
     const match = source.match(instruction);
-    if (!match) continue;
-    const [, explicitUpdate, owner, task, deadline] = match;
+    const koreanMatch = source.match(koreanInstruction);
+    if (!match && !koreanMatch) continue;
+    const [, explicitUpdate, owner, task, deadline] = match ??
+      [source, koreanMatch[1], koreanMatch[2], koreanMatch[4], koreanMatch[3]];
     const key = task.toLowerCase().replace(/\s+/g, ' ');
     const entry = { source, owner, deadline };
     const open = openByTask.get(key) ?? [];
@@ -53,7 +56,9 @@ export function makePrompt(note) {
     'Use one exact source excerpt per item. Do not join separate excerpts.',
     'Review excerpts, copied from the note: ' + JSON.stringify(currentSegments(note)),
     'Use only active excerpts. Earlier instructions replaced by an explicit update are excluded.',
-    'action is a short restatement. owner and deadline must be exact substrings of source or null.',
+    'action is a short restatement that preserves locations, quantities, assets, and any stated conditions needed to do the task.',
+    'For example, keep the pickup point in a pickup instruction. Do not infer order or dependencies.',
+    'owner and deadline must be exact substrings of source or null.',
     'Include time-sensitive work before completed items. Never infer an owner or deadline.',
     'Keep separate actions separate. Put urgent items first.',
     JSON.stringify(note)
@@ -89,22 +94,22 @@ export function uncoveredLines(note, items) {
   return [...segments].filter(segment => !quoted.has(segment));
 }
 
-export function formatHandoff(items) {
+export function formatHandoff(items, t = text => text) {
   return items.map(({ kind, action, source, owner, deadline }) => {
     const logistics = kind === 'Completed' ? '' :
-      '\n  Owner: ' + (owner ?? 'Unconfirmed') + ' | Deadline: ' + (deadline ?? 'Unconfirmed');
-    return '- [' + kind + '] ' + action + logistics + '\n  Source: ' + source;
+      '\n  ' + t('Owner') + ': ' + (owner ?? t('Unconfirmed')) + ' | ' + t('Deadline') + ': ' + (deadline ?? t('Unconfirmed'));
+    return '- [' + t(kind) + '] ' + action + logistics + '\n  ' + t('Source') + ': ' + source;
   }).join('\n');
 }
 
-export function formatChatHandoff(items) {
+export function formatChatHandoff(items, t = text => text) {
   const groups = ['Next action', 'Open issue', 'Completed'].map(kind => {
     const lines = items.filter(item => item.kind === kind).map(({ action, owner, deadline }) => {
-      const logistics = kind === 'Completed' ? '' : ' · ' + (owner ?? 'Owner unconfirmed') +
-        ' · ' + (deadline ? 'Due ' + deadline : 'Deadline unconfirmed');
+      const logistics = kind === 'Completed' ? '' : ' · ' + (owner ?? t('Owner unconfirmed')) +
+        ' · ' + (deadline ? t('Due') + ' ' + deadline : t('Deadline unconfirmed'));
       return '• ' + action + logistics;
     });
-    return lines.length ? [kind, ...lines].join('\n') : '';
+    return lines.length ? [t(kind), ...lines].join('\n') : '';
   });
   return groups.filter(Boolean).join('\n\n');
 }
@@ -115,4 +120,24 @@ export const sampleItems = [
   { kind: 'Next action', source: sample.split('\n')[3], action: 'Check the loading schedule before the next delivery.' },
   { kind: 'Completed', source: sample.split('\n')[0], action: 'Bay 2 delivery signed for at 14:20.' },
   { kind: 'Next action', source: sample.split('\n').at(-1), owner: 'Jun', deadline: '09:15', action: 'Check the west-door lock' }
+].map(item => ({ owner: null, deadline: null, ...item }));
+
+
+const koreanExampleLines = [
+  '14:20에 2번 도크에서 배송 물품을 받았다.',
+  '모건은 17:00까지 누락된 상자 두 개에 대해 공급업체에 전화한다.',
+  '라벨 프린터가 걸렸다. 여분의 라벨은 맨 위 서랍에 있다.',
+  '다음 배송 전에 적재 일정을 확인한다.',
+  '도크 열쇠는 아직 오전 조장이 가지고 있다.',
+  '라일리는 08:30까지 서쪽 출입문 잠금장치를 점검한다.',
+  '변경: 준은 09:15까지 서쪽 출입문 잠금장치를 점검한다.'
+];
+
+export const koreanSample = koreanExampleLines.join('\n');
+export const koreanSampleItems = [
+  { kind: 'Next action', source: koreanExampleLines[1], owner: '모건', deadline: '17:00', action: '누락된 상자 두 개에 대해 공급업체에 전화' },
+  { kind: 'Open issue', source: koreanExampleLines[2], action: '라벨 프린터 걸림. 여분 라벨은 맨 위 서랍에 있음' },
+  { kind: 'Next action', source: koreanExampleLines[3], action: '다음 배송 전에 적재 일정 확인' },
+  { kind: 'Completed', source: koreanExampleLines[0], action: '14:20에 2번 도크 배송 물품 수령' },
+  { kind: 'Next action', source: koreanExampleLines[6], owner: '준', deadline: '09:15', action: '서쪽 출입문 잠금장치 점검' }
 ].map(item => ({ owner: null, deadline: null, ...item }));
