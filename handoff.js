@@ -43,8 +43,8 @@ export function instructionChanges(note) {
   return [...changes.values()];
 }
 
-function currentSegments(note) {
-  const oldQuotes = new Set(instructionChanges(note).flatMap(change => change.previous.map(entry => entry.source)));
+function currentSegments(note, changes = instructionChanges(note)) {
+  const oldQuotes = new Set(changes.flatMap(change => change.previous.map(entry => entry.source)));
   return reviewSegments(note).filter(source => !oldQuotes.has(source));
 }
 
@@ -77,11 +77,15 @@ export function parseHandoff(raw, note) {
         typeof item.action !== 'string' || !item.action.trim() || item.action.length > 500)) {
     throw new Error('The model returned an invalid or unsupported handoff. Review the note and try again.');
   }
-  const segments = currentSegments(note);
+  const changes = instructionChanges(note);
+  const segments = currentSegments(note, changes);
+  const updated = new Map(changes.map(({ current }) => [current.source, current]));
   // A quote spanning distinct excerpts cannot establish which owner or deadline belongs to an action.
   return items.flatMap(item => {
     const segment = segments.find(entry => entry.includes(item.source.trim()));
     if (!segment) return [];
+    const current = updated.get(segment);
+    if (current) return [{ ...item, ...current, kind: 'Next action', action: current.source }];
     // Carry open issues forward as recorded, including context the model may have left out.
     return [{
       ...item,
@@ -127,7 +131,7 @@ export const sampleItems = [
   { kind: 'Open issue', source: 'The label printer is jammed. Spare labels are in the top drawer.', action: 'The label printer is jammed. Spare labels are in the top drawer.' },
   { kind: 'Next action', source: sample.split('\n')[3], action: 'Check the loading schedule before the next delivery.' },
   { kind: 'Completed', source: sample.split('\n')[0], action: 'Bay 2 delivery signed for at 14:20.' },
-  { kind: 'Next action', source: sample.split('\n').at(-1), owner: 'Jun', deadline: '09:15', action: 'Check the west-door lock' }
+  { kind: 'Next action', source: sample.split('\n').at(-1), owner: 'Jun', deadline: '09:15', action: sample.split('\n').at(-1) }
 ].map(item => ({ owner: null, deadline: null, ...item }));
 
 
@@ -147,5 +151,5 @@ export const koreanSampleItems = [
   { kind: 'Open issue', source: koreanExampleLines[2], action: '라벨 프린터 걸림. 여분 라벨은 맨 위 서랍에 있음' },
   { kind: 'Next action', source: koreanExampleLines[3], action: '다음 배송 전에 적재 일정 확인' },
   { kind: 'Completed', source: koreanExampleLines[0], action: '14:20에 2번 도크 배송 물품 수령' },
-  { kind: 'Next action', source: koreanExampleLines[6], owner: '준', deadline: '09:15', action: '서쪽 출입문 잠금장치 점검' }
+  { kind: 'Next action', source: koreanExampleLines[6], owner: '준', deadline: '09:15', action: koreanExampleLines[6] }
 ].map(item => ({ owner: null, deadline: null, ...item }));

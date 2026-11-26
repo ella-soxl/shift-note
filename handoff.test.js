@@ -126,3 +126,18 @@ test('copies the recorded issue and spare-label location without an invented ins
   assert.match(chat, /The label printer is jammed\. Spare labels are in the top drawer\./);
   assert.doesNotMatch(chat, /replace spare labels/i);
 });
+
+test('keeps the original deadline wording for an updated instruction in the card and chat', () => {
+  const source = sample.split('\n').at(-1);
+  const raw = JSON.stringify([{
+    kind: 'Next action',
+    source: source.replace('Update: ', ''),
+    action: 'Check the west-door lock at 09:15.'
+  }]);
+  const [item] = parseHandoff(raw, sample);
+  assert.equal(item.action, source);
+  assert.equal(item.owner, 'Jun');
+  assert.equal(item.deadline, '09:15');
+  assert.match(formatChatHandoff([item]), /by 09:15 instead/);
+  assert.doesNotMatch(formatChatHandoff([item]), /at 09:15|Riley|08:30/);
+});
